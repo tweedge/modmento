@@ -15,7 +15,8 @@ class DaemonBuilder(threading.Thread):
         self.last_epoch = item.created_utc
 
     def save(self, key, item):
-        body = zlib.compress(str.encode(dumps(item, cls=PRAWJSONEncoder)), level=9)
+        json_ready = self.praw_to_dict(item)
+        body = zlib.compress(str.encode(dumps(json_ready)), level=9)
         self.client.put_object(Bucket=s3_bucket_name, Key=key, Body=body)
 
     def is_item_ok(self, item, keys):
@@ -40,6 +41,32 @@ class DaemonBuilder(threading.Thread):
                 self.logger.warning(f"{self.name} caught exception {e}, restarting")
             time.sleep(random.randint(15, 105))
 
+    def praw_to_dict(self, item):
+        j = {k: v for k, v in item.__dict__.items() if not k.startswith("_")}
+
+        # convert - or put a placeholder - for other PRAW objects
+        if "author" in item.__dict__.keys():
+            if not isinstance(j["author"], str):
+                try:
+                    j["author"] = j["author"].name
+                except Exception:
+                    j["author"] = "[deleted]"
+        if "subreddit" in item.__dict__.keys():
+            if not isinstance(j["subreddit"], str):
+                j["subreddit"] = j["subreddit"].display_name
+
+        if "poll_data" in item.__dict__.keys():
+            poll_data = item.poll_data
+            poll_dict = {}
+            for option in poll_data.options:
+                if "vote_count" in option.__dict__.keys():
+                    poll_dict[option.text] = option.vote_count
+                else:
+                    poll_dict[option.text] = 0
+            j["poll_data"] = poll_dict
+
+        return j
+
     @abstractmethod
     def implement_run(self):
         pass
@@ -63,17 +90,3 @@ def get_praw():
         refresh_token=praw_refresh_token,
         user_agent="cybersecurity-modbot",
     )
-
-
-class PRAWJSONEncoder(JSONEncoder):
-    """Class to encode PRAW objects to JSON."""
-
-    def default(self, obj):
-        if isinstance(obj, praw.models.base.PRAWBase):
-            obj_dict = {}
-            for key, value in obj.__dict__.items():
-                if not key.startswith("_"):
-                    obj_dict[key] = value
-            return obj_dict
-        else:
-            return JSONEncoder.default(self, obj)
