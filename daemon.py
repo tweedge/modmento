@@ -216,7 +216,7 @@ while True:
         )
         if daemon.last_epoch + daemon.tolerance < time.time():
             logger.warning(f"{daemon.name} on {daemon.subreddit} may be out of date ({str(headroom)}h)")
-            if daemon.subreddit == "cybersecurity" or "Reported" in daemon.name:
+            if daemon.subreddit == "cybersecurity" and not "Reported" in daemon.name:
                 report_healthy = False
         else:
             logger.info(f"{daemon.name} on {daemon.subreddit} appears to be up-to-date ({str(headroom)}h)")
