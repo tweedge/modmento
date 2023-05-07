@@ -6,7 +6,7 @@ from utilities import DaemonBuilder
 class StreamComments(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 2
+        self.tolerance = 60 * 60 * 8
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -21,7 +21,7 @@ class StreamComments(DaemonBuilder):
 class StreamEditedComments(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 12
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -38,7 +38,7 @@ class StreamEditedComments(DaemonBuilder):
 class StreamReportedComments(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 24
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -55,7 +55,7 @@ class StreamReportedComments(DaemonBuilder):
 class StreamSpammedComments(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 48
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -71,7 +71,7 @@ class StreamSpammedComments(DaemonBuilder):
 class StreamSubmissions(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 4
+        self.tolerance = 60 * 60 * 8
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -86,7 +86,7 @@ class StreamSubmissions(DaemonBuilder):
 class StreamEditedSubmissions(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 24
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -103,7 +103,7 @@ class StreamEditedSubmissions(DaemonBuilder):
 class StreamReportedSubmissions(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 8
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -120,7 +120,7 @@ class StreamReportedSubmissions(DaemonBuilder):
 class StreamSpammedSubmissions(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 4
+        self.tolerance = 60 * 60 * 72
         self.subreddit = subreddit
 
     def implement_run(self):
@@ -137,7 +137,7 @@ class StreamSpammedSubmissions(DaemonBuilder):
 class StreamModlog(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
-        self.tolerance = 60 * 60 * 4
+        self.tolerance = 60 * 60 * 12
         self.subreddit = subreddit
 
     def implement_run(self):
