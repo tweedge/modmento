@@ -2,7 +2,7 @@
 FROM python:3.11-slim as builder
 
 # Install the required packages
-RUN pip install --no-cache-dir boto3==1.18.11 praw==7.7.0
+RUN pip install --no-cache-dir boto3==1.18.11 praw==7.8.1
 
 # Ensure pip, setuptools, and wheel don't piggyback into our application container
 RUN rm -r /usr/local/lib/python3.11/site-packages/pip* \

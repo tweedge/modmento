@@ -1,6 +1,6 @@
 from os import getenv
 
-praw_token_scope = "edit,flair,modcontributors,modflair,modlog,modposts,modtraffic,wikiedit,wikiread,submit,report,read"
+praw_token_scope = "*"
 
 
 try:
