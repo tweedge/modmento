@@ -188,7 +188,7 @@ for subreddit in ["cybersecurity", "cybersecurity_help"]:
     daemons.append(StreamModlog(subreddit))
 
 for daemon in daemons:
-    logger.info(f"Starting {daemon.name} thread")
+    print(f"Starting {daemon.name} thread")
     daemon.start()
 
 while True:
@@ -202,19 +202,19 @@ while True:
             (daemon.last_epoch + daemon.tolerance - time.time()) / (60 * 60), 2
         )
         if daemon.last_epoch + daemon.tolerance < time.time():
-            logger.warning(
+            print(
                 f"{daemon.name} on {daemon.subreddit} may be out of date ({str(headroom)}h)"
             )
             if daemon.subreddit == "cybersecurity" and not "Reported" in daemon.name:
                 report_healthy = False
         else:
-            logger.info(
+            print(
                 f"{daemon.name} on {daemon.subreddit} appears to be up-to-date ({str(headroom)}h)"
             )
 
     if report_healthy:
-        logger.info(f"Sending heartbeat because all daemons appear to be up-to-date")
+        print(f"Sending heartbeat because all daemons appear to be up-to-date")
         try:
             requests.get(heartbeat_url, timeout=5)
         except Exception as e:
-            logger.warning(f"Heartbeat was not successful, got error {e}")
+            print(f"Heartbeat was not successful, got error {e}")
