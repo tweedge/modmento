@@ -12,12 +12,14 @@ class DaemonBuilder(threading.Thread):
         self.last_epoch = 0
 
     def confirm(self, item):
-        self.last_epoch = item.created_utc
+        if item.created_utc > self.last_epoch:
+            self.last_epoch = item.created_utc
 
     def save(self, key, item):
         json_ready = self.praw_to_dict(item)
         body = zlib.compress(str.encode(dumps(json_ready)), level=9)
         self.client.put_object(Bucket=s3_bucket_name, Key=key, Body=body)
+        print(f"{self.name} archived {key}")
 
     def is_item_ok(self, item, keys):
         for key in keys:
@@ -88,5 +90,5 @@ def get_praw():
         client_id=praw_client_id,
         client_secret=praw_client_secret,
         refresh_token=praw_refresh_token,
-        user_agent="cybersecurity-modbot",
+        user_agent="tweedge/r-archivist",
     )

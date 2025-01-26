@@ -68,6 +68,7 @@ class StreamSpammedComments(DaemonBuilder):
             self.save(key, comment)
             self.confirm(comment)
 
+
 class StreamSubmissions(DaemonBuilder):
     def __init__(self, subreddit):
         super().__init__()
@@ -152,18 +153,6 @@ parser = argparse.ArgumentParser(
     description=("Streams moderation data from Reddit to S3 for archival")
 )
 parser.add_argument(
-    "-b",
-    "--beat",
-    type=str,
-    help="A URL to request which indicates a healthy heartbeat",
-)
-parser.add_argument(
-    "-s",
-    "--subreddit",
-    type=str,
-    help="What subreddit to monitor all feeds for",
-)
-parser.add_argument(
     "-d", "--debug", help="Output a metric shitton of runtime data", action="store_true"
 )
 parser.add_argument(
@@ -183,9 +172,7 @@ else:
     log_level = logging.WARNING
 
 
-logging.basicConfig(
-    format="%(levelname)-8s %(message)s", level=log_level
-)
+logging.basicConfig(format="%(levelname)-8s %(message)s", level=log_level)
 logger = logging.getLogger()
 
 daemons = []
@@ -215,15 +202,19 @@ while True:
             (daemon.last_epoch + daemon.tolerance - time.time()) / (60 * 60), 2
         )
         if daemon.last_epoch + daemon.tolerance < time.time():
-            logger.warning(f"{daemon.name} on {daemon.subreddit} may be out of date ({str(headroom)}h)")
+            logger.warning(
+                f"{daemon.name} on {daemon.subreddit} may be out of date ({str(headroom)}h)"
+            )
             if daemon.subreddit == "cybersecurity" and not "Reported" in daemon.name:
                 report_healthy = False
         else:
-            logger.info(f"{daemon.name} on {daemon.subreddit} appears to be up-to-date ({str(headroom)}h)")
+            logger.info(
+                f"{daemon.name} on {daemon.subreddit} appears to be up-to-date ({str(headroom)}h)"
+            )
 
-    if report_healthy and args.beat:
+    if report_healthy:
         logger.info(f"Sending heartbeat because all daemons appear to be up-to-date")
         try:
-            requests.get(args.beat, timeout=5)
+            requests.get(heartbeat_url, timeout=5)
         except Exception as e:
             logger.warning(f"Heartbeat was not successful, got error {e}")
