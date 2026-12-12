@@ -32,9 +32,9 @@ def _modlog_key(subreddit, item):
     return f"{subreddit}/modlog/{round(item.created_utc)}-{item.id}.zz"
 
 
-def build_daemons():
+def build_daemons(subreddits):
     daemons = []
-    for sub in ["cybersecurity", "cybersecurity_help"]:
+    for sub in subreddits:
         daemons += [
             Stream("StreamComments", sub, 60 * 60 * 8,
                    lambda s: s.stream.comments(), _item_key("comment", "")),
@@ -70,6 +70,14 @@ parser.add_argument(
     help="Output a reasonable amount of runtime data",
     action="store_true",
 )
+parser.add_argument(
+    "-s",
+    "--subreddit",
+    dest="subreddits",
+    metavar="SUB",
+    action="append",
+    help="Subreddit to monitor (repeatable). Defaults to cybersecurity and cybersecurity_help.",
+)
 
 args = parser.parse_args()
 
@@ -84,7 +92,9 @@ else:
 logging.basicConfig(format="%(levelname)-8s %(message)s", level=log_level)
 logger = logging.getLogger()
 
-daemons = build_daemons()
+subreddits = args.subreddits or ["cybersecurity", "cybersecurity_help"]
+primary_subreddit = subreddits[0]
+daemons = build_daemons(subreddits)
 
 for daemon in daemons:
     print(f"Starting {daemon.name} thread")
@@ -104,7 +114,7 @@ while True:
             print(
                 f"{daemon.name} on {daemon.subreddit} may be out of date ({str(headroom)}h)"
             )
-            if daemon.subreddit == "cybersecurity" and not "Reported" in daemon.name:
+            if daemon.subreddit == primary_subreddit and not "Reported" in daemon.name:
                 report_healthy = False
         else:
             print(
