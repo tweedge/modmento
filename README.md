@@ -1,6 +1,8 @@
 # modmento
 
-Archives Reddit posts, comments, and moderator actions to an S3 bucket, in real time, for the subreddits listed in `src/daemon.py`.
+[![License](https://img.shields.io/github/license/tweedge/modmento)](https://github.com/tweedge/modmento) [![CI](https://github.com/tweedge/modmento/actions/workflows/publish.yml/badge.svg)](https://github.com/tweedge/modmento/actions/workflows/publish.yml) [![Written By](https://img.shields.io/badge/written%20by-some%20nerd-red.svg)](https://chris.partridge.tech) [![Author Also Writes On](https://img.shields.io/mastodon/follow/108210086817505115?domain=https%3A%2F%2Fcybersecurity.theater)](https://cybersecurity.theater/@tweedge)
+
+Archives Reddit posts, comments, and moderator actions to an S3 bucket, in real time, for the subreddits you configure.
 
 ## Why
 
@@ -51,11 +53,14 @@ Set these environment variables (see `src/config.py`):
 Locally:
 
 ```sh
-pip install boto3==1.18.11 praw==7.8.1
-python3 src/daemon.py          # quiet
-python3 src/daemon.py -v       # per-cycle health lines
-python3 src/daemon.py -d       # debug
+pip install -r requirements.txt
+python3 src/daemon.py                                  # default subreddits
+python3 src/daemon.py -s cybersecurity -s cybersecurity_help
+python3 src/daemon.py -v                               # per-cycle health lines
+python3 src/daemon.py -d                               # debug
 ```
+
+Pass `-s/--subreddit` once per subreddit to monitor (repeatable). If omitted, it defaults to `cybersecurity` and `cybersecurity_help`.
 
 Docker (published to GHCR):
 
@@ -64,7 +69,8 @@ docker run -d --restart unless-stopped \
   -e PRAW_CLIENT_ID=... -e PRAW_CLIENT_SECRET=... -e PRAW_REFRESH_TOKEN=... \
   -e S3_BUCKET=... -e S3_REGION=... -e S3_ENDPOINT_URL=... \
   -e S3_ACCESS_KEY_ID=... -e S3_SECRET_KEY=... \
-  ghcr.io/tweedge/modmento:latest
+  ghcr.io/tweedge/modmento:latest \
+  -s cybersecurity -s cybersecurity_help
 ```
 
 Pushes to `main` build and publish the image via `.github/workflows/publish.yml`.
