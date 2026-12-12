@@ -13,20 +13,44 @@ env:
   IMAGE: ghcr.io/tweedge/modmento
 
 jobs:
-  # One native runner per architecture. Building on the runner's own arch avoids
-  # the slow (and sometimes broken) QEMU emulation of the arm64 build.
-  build:
-    name: build linux/${{ matrix.arch }}
+  # PR-only: prove both arches build natively on their own runners. This job is
+  # read-only (no packages: write), so a pull request cannot publish anything.
+  validate:
+    name: validate linux/${{ matrix.arch }}
+    if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
       matrix:
-        include:
+        include: &arch-matrix
           - arch: amd64
             platform: linux/amd64
             runs-on: ubuntu-latest
           - arch: arm64
             platform: linux/arm64
             runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v5
+        with:
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: modmento:validate-${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+  # Main-only: build each arch natively and push by digest (untagged). Building
+  # on the runner's own arch avoids slow/broken QEMU emulation. Only this job
+  # and `merge` hold packages: write, and neither runs on pull_request.
+  build:
+    name: build linux/${{ matrix.arch }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *arch-matrix
     runs-on: ${{ matrix.runs-on }}
     permissions:
       contents: read
@@ -35,27 +59,14 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Login to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # On PRs, just prove both arches build natively (no push).
-      - name: Build (PR validation)
-        if: github.event_name == 'pull_request'
-        uses: docker/build-push-action@v5
-        with:
-          platforms: ${{ matrix.platform }}
-          load: true
-          tags: modmento:pr-${{ matrix.arch }}
-          cache-from: type=gha,scope=${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
-      # On main, push this arch by digest (untagged). The merge job below
-      # assembles the multi-arch tag, so nothing is published until every arch
-      # has built.
+      # Push this arch by digest. The merge job below assembles the multi-arch
+      # tag, so nothing is published until every arch has built.
       - name: Build and push by digest
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: push
         uses: docker/build-push-action@v5
         with:
@@ -64,12 +75,10 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
       - name: Export digest
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p /tmp/digests
           touch "/tmp/digests/${{ steps.push.outputs.digest }}"
       - name: Upload digest
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: digest-${{ matrix.arch }}
@@ -77,7 +86,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Generate SBOM for image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: anchore/sbom-action@v0
         with:
           image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
