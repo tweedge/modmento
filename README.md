@@ -1,6 +1,6 @@
 # modmento
 
-[![License](https://img.shields.io/github/license/tweedge/modmento)](https://github.com/tweedge/modmento) [![CI](https://github.com/tweedge/modmento/actions/workflows/publish.yml/badge.svg)](https://github.com/tweedge/modmento/actions/workflows/publish.yml) [![Written By](https://img.shields.io/badge/written%20by-some%20nerd-red.svg)](https://chris.partridge.tech) [![Author Also Writes On](https://img.shields.io/mastodon/follow/108210086817505115?domain=https%3A%2F%2Fcybersecurity.theater)](https://cybersecurity.theater/@tweedge)
+[![License](https://img.shields.io/github/license/tweedge/modmento)](https://github.com/tweedge/modmento) [![Lint](https://github.com/tweedge/modmento/actions/workflows/lint.yml/badge.svg)](https://github.com/tweedge/modmento/actions/workflows/lint.yml) [![CI](https://github.com/tweedge/modmento/actions/workflows/publish.yml/badge.svg)](https://github.com/tweedge/modmento/actions/workflows/publish.yml) [![Written By](https://img.shields.io/badge/written%20by-some%20nerd-red.svg)](https://chris.partridge.tech) [![Author Also Writes On](https://img.shields.io/mastodon/follow/108210086817505115?domain=https%3A%2F%2Fcybersecurity.theater)](https://cybersecurity.theater/@tweedge)
 
 Archives Reddit posts, comments, and moderator actions to an S3 bucket, in real time, for the subreddits you configure.
 
@@ -74,6 +74,18 @@ docker run -d --restart unless-stopped \
 ```
 
 Pushes to `main` build and publish the image via `.github/workflows/publish.yml`.
+
+## Development
+
+```sh
+pip install -r requirements-dev.txt
+ruff check src/ tests/          # lint
+ruff format --check src/ tests/ # formatting
+mypy src/                       # type check
+pytest -q                       # tests
+```
+
+CI runs these on every pull request and on pushes to `main` (`.github/workflows/lint.yml`). The pinned `boto3==1.18.11` requires Python 3.11, which matches the image.
 
 ## License
 
