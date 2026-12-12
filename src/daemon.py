@@ -3,150 +3,59 @@ from config import *
 from utilities import DaemonBuilder
 
 
-class StreamComments(DaemonBuilder):
-    def __init__(self, subreddit):
+class Stream(DaemonBuilder):
+    def __init__(self, name, subreddit, tolerance, stream, key, required=("id",)):
         super().__init__()
-        self.tolerance = 60 * 60 * 8
+        self.name = name
         self.subreddit = subreddit
+        self.tolerance = tolerance
+        self.stream = stream
+        self.key = key
+        self.required = required
 
     def implement_run(self):
-        for comment in self.reddit.subreddit(self.subreddit).stream.comments():
-            self.is_item_ok(comment, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/comment/{comment.id}/{epoch}.zz"
-            self.save(key, comment)
-            self.confirm(comment)
+        for item in self.stream(self.reddit.subreddit(self.subreddit)):
+            self.is_item_ok(item, self.required)
+            self.save(self.key(self.subreddit, item), item)
+            self.confirm(item)
 
 
-class StreamEditedComments(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
+def _item_key(kind, suffix):
+    def build(subreddit, item):
+        tail = f"-{suffix}" if suffix else ""
+        return f"{subreddit}/{kind}/{item.id}/{round(time.time())}{tail}.zz"
 
-    def implement_run(self):
-        for comment in self.reddit.subreddit(self.subreddit).mod.stream.edited(
-            "comments"
-        ):
-            self.is_item_ok(comment, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/comment/{comment.id}/{epoch}-edited.zz"
-            self.save(key, comment)
-            self.confirm(comment)
+    return build
 
 
-class StreamReportedComments(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for comment in self.reddit.subreddit(self.subreddit).mod.stream.reports(
-            "comments"
-        ):
-            self.is_item_ok(comment, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/comment/{comment.id}/{epoch}-reported.zz"
-            self.save(key, comment)
-            self.confirm(comment)
+def _modlog_key(subreddit, item):
+    return f"{subreddit}/modlog/{round(item.created_utc)}-{item.id}.zz"
 
 
-class StreamSpammedComments(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for comment in self.reddit.subreddit(self.subreddit).mod.stream.spam(
-            "comments"
-        ):
-            self.is_item_ok(comment, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/comment/{comment.id}/{epoch}-spam.zz"
-            self.save(key, comment)
-            self.confirm(comment)
-
-
-class StreamSubmissions(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 8
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for submission in self.reddit.subreddit(self.subreddit).stream.submissions():
-            self.is_item_ok(submission, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/submission/{submission.id}/{epoch}.zz"
-            self.save(key, submission)
-            self.confirm(submission)
-
-
-class StreamEditedSubmissions(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for submission in self.reddit.subreddit(self.subreddit).mod.stream.edited(
-            "submissions"
-        ):
-            self.is_item_ok(submission, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/submission/{submission.id}/{epoch}-edited.zz"
-            self.save(key, submission)
-            self.confirm(submission)
-
-
-class StreamReportedSubmissions(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for submission in self.reddit.subreddit(self.subreddit).mod.stream.reports(
-            "submissions"
-        ):
-            self.is_item_ok(submission, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/submission/{submission.id}/{epoch}-reported.zz"
-            self.save(key, submission)
-            self.confirm(submission)
-
-
-class StreamSpammedSubmissions(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 72
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for submission in self.reddit.subreddit(self.subreddit).mod.stream.spam(
-            "submissions"
-        ):
-            self.is_item_ok(submission, ["id"])
-            epoch = round(time.time())
-            key = f"{self.subreddit}/submission/{submission.id}/{epoch}-spam.zz"
-            self.save(key, submission)
-            self.confirm(submission)
-
-
-class StreamModlog(DaemonBuilder):
-    def __init__(self, subreddit):
-        super().__init__()
-        self.tolerance = 60 * 60 * 12
-        self.subreddit = subreddit
-
-    def implement_run(self):
-        for log in self.reddit.subreddit(self.subreddit).mod.stream.log():
-            self.is_item_ok(log, ["id", "created_utc"])
-            key = f"{self.subreddit}/modlog/{round(log.created_utc)}-{log.id}.zz"
-            self.save(key, log)
-            self.confirm(log)
+def build_daemons():
+    daemons = []
+    for sub in ["cybersecurity", "cybersecurity_help"]:
+        daemons += [
+            Stream("StreamComments", sub, 60 * 60 * 8,
+                   lambda s: s.stream.comments(), _item_key("comment", "")),
+            Stream("StreamEditedComments", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.edited("comments"), _item_key("comment", "edited")),
+            Stream("StreamReportedComments", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.reports("comments"), _item_key("comment", "reported")),
+            Stream("StreamSpammedComments", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.spam("comments"), _item_key("comment", "spam")),
+            Stream("StreamSubmissions", sub, 60 * 60 * 8,
+                   lambda s: s.stream.submissions(), _item_key("submission", "")),
+            Stream("StreamEditedSubmissions", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.edited("submissions"), _item_key("submission", "edited")),
+            Stream("StreamReportedSubmissions", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.reports("submissions"), _item_key("submission", "reported")),
+            Stream("StreamSpammedSubmissions", sub, 60 * 60 * 72,
+                   lambda s: s.mod.stream.spam("submissions"), _item_key("submission", "spam")),
+            Stream("StreamModlog", sub, 60 * 60 * 12,
+                   lambda s: s.mod.stream.log(), _modlog_key, required=("id", "created_utc")),
+        ]
+    return daemons
 
 
 parser = argparse.ArgumentParser(
@@ -175,17 +84,7 @@ else:
 logging.basicConfig(format="%(levelname)-8s %(message)s", level=log_level)
 logger = logging.getLogger()
 
-daemons = []
-for subreddit in ["cybersecurity", "cybersecurity_help"]:
-    daemons.append(StreamComments(subreddit))
-    daemons.append(StreamEditedComments(subreddit))
-    daemons.append(StreamReportedComments(subreddit))
-    daemons.append(StreamSpammedComments(subreddit))
-    daemons.append(StreamSubmissions(subreddit))
-    daemons.append(StreamEditedSubmissions(subreddit))
-    daemons.append(StreamReportedSubmissions(subreddit))
-    daemons.append(StreamSpammedSubmissions(subreddit))
-    daemons.append(StreamModlog(subreddit))
+daemons = build_daemons()
 
 for daemon in daemons:
     print(f"Starting {daemon.name} thread")

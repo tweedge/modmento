@@ -74,15 +74,24 @@ class DaemonBuilder(threading.Thread):
         pass
 
 
+_s3_client = None
+_s3_client_lock = threading.Lock()
+
+
 def get_boto3():
-    session = boto3.session.Session()
-    return session.client(
-        "s3",
-        region_name=s3_region_name,
-        endpoint_url=s3_endpoint_url,
-        aws_access_key_id=s3_access_key_id,
-        aws_secret_access_key=s3_secret_key,
-    )
+    global _s3_client
+    if _s3_client is None:
+        with _s3_client_lock:
+            if _s3_client is None:
+                session = boto3.session.Session()
+                _s3_client = session.client(
+                    "s3",
+                    region_name=s3_region_name,
+                    endpoint_url=s3_endpoint_url,
+                    aws_access_key_id=s3_access_key_id,
+                    aws_secret_access_key=s3_secret_key,
+                )
+    return _s3_client
 
 
 def get_praw():
