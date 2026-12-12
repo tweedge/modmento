@@ -26,8 +26,8 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           push: true
-          tags: ghcr.io/tweedge/r-archivist:latest
+          tags: ghcr.io/tweedge/modmento:latest
       - name: Generate SBOM for image
         uses: anchore/sbom-action@v0
         with:
-          image: ghcr.io/tweedge/r-archivist:latest
+          image: ghcr.io/tweedge/modmento:latest

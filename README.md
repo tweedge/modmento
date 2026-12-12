@@ -1,10 +1,10 @@
-# r-archivist
+# modmento
 
 Archives Reddit posts, comments, and moderator actions to an S3 bucket, in real time, for the subreddits listed in `src/daemon.py`.
 
 ## Why
 
-Pushshift and Arctic Shift are excellent general-purpose Reddit archives, but they are not built around a moderator's needs. r-archivist is a small, self-hosted stream that captures the events moderators care about as they happen:
+Pushshift and Arctic Shift are excellent general-purpose Reddit archives, but they are not built around a moderator's needs. modmento is a small, self-hosted stream that captures the events moderators care about as they happen:
 
 - **New posts and comments** as they are created.
 - **Edits** to posts and comments.
@@ -64,7 +64,7 @@ docker run -d --restart unless-stopped \
   -e PRAW_CLIENT_ID=... -e PRAW_CLIENT_SECRET=... -e PRAW_REFRESH_TOKEN=... \
   -e S3_BUCKET=... -e S3_REGION=... -e S3_ENDPOINT_URL=... \
   -e S3_ACCESS_KEY_ID=... -e S3_SECRET_KEY=... \
-  ghcr.io/tweedge/r-archivist:latest
+  ghcr.io/tweedge/modmento:latest
 ```
 
 Pushes to `main` build and publish the image via `.github/workflows/publish.yml`.

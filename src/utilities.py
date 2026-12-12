@@ -99,5 +99,5 @@ def get_praw():
         client_id=praw_client_id,
         client_secret=praw_client_secret,
         refresh_token=praw_refresh_token,
-        user_agent="tweedge/r-archivist",
+        user_agent="tweedge/modmento",
     )
