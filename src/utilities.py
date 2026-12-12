@@ -1,7 +1,24 @@
-import boto3, logging, praw, random, time, threading, zlib
+import logging
+import random
+import threading
+import time
+import zlib
 from abc import abstractmethod
-from config import *
-from json import dumps, JSONEncoder
+from json import dumps
+
+import boto3
+import praw
+
+from config import (
+    praw_client_id,
+    praw_client_secret,
+    praw_refresh_token,
+    s3_access_key_id,
+    s3_bucket_name,
+    s3_endpoint_url,
+    s3_region_name,
+    s3_secret_key,
+)
 
 
 class DaemonBuilder(threading.Thread):
@@ -23,11 +40,7 @@ class DaemonBuilder(threading.Thread):
 
     def is_item_ok(self, item, keys):
         for key in keys:
-            found = False
-            for item_key, ignore in item.__dict__.items():
-                if key == item_key:
-                    found = True
-            if not found:
+            if key not in item.__dict__:
                 self.logger.critical(f"{key} not found in item from {self.name}")
                 return False
         return True
@@ -47,21 +60,19 @@ class DaemonBuilder(threading.Thread):
         j = {k: v for k, v in item.__dict__.items() if not k.startswith("_")}
 
         # convert - or put a placeholder - for other PRAW objects
-        if "author" in item.__dict__.keys():
-            if not isinstance(j["author"], str):
-                try:
-                    j["author"] = j["author"].name
-                except Exception:
-                    j["author"] = "[deleted]"
-        if "subreddit" in item.__dict__.keys():
-            if not isinstance(j["subreddit"], str):
-                j["subreddit"] = j["subreddit"].display_name
+        if "author" in item.__dict__ and not isinstance(j["author"], str):
+            try:
+                j["author"] = j["author"].name
+            except Exception:
+                j["author"] = "[deleted]"
+        if "subreddit" in item.__dict__ and not isinstance(j["subreddit"], str):
+            j["subreddit"] = j["subreddit"].display_name
 
-        if "poll_data" in item.__dict__.keys():
+        if "poll_data" in item.__dict__:
             poll_data = item.poll_data
             poll_dict = {}
             for option in poll_data.options:
-                if "vote_count" in option.__dict__.keys():
+                if "vote_count" in option.__dict__:
                     poll_dict[option.text] = option.vote_count
                 else:
                     poll_dict[option.text] = 0
